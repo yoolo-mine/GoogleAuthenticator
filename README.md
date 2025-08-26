@@ -1,85 +1,77 @@
-Google Authenticator PHP class
-==============================
+# Google Authenticator PHP Class / PHP 谷歌身份验证器类
 
-* Copyright (c) 2012-2016, [http://www.phpgangsta.de](http://www.phpgangsta.de)
-* Author: Michael Kliewe, [@PHPGangsta](http://twitter.com/PHPGangsta) and [contributors](https://github.com/PHPGangsta/GoogleAuthenticator/graphs/contributors)
-* Licensed under the BSD License.
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![PHP Version](https://img.shields.io/badge/PHP-%3E=7.2-blue)](https://www.php.net/)
 
-[![Build Status](https://travis-ci.org/PHPGangsta/GoogleAuthenticator.png?branch=master)](https://travis-ci.org/PHPGangsta/GoogleAuthenticator)
+A PHP library to interact with Google Authenticator for 2FA.  
+本 PHP 库用于与 Google Authenticator 移动应用交互，实现双因素认证 (2FA)。
 
-This PHP class can be used to interact with the Google Authenticator mobile app for 2-factor-authentication. This class
-can generate secrets, generate codes, validate codes and present a QR-Code for scanning the secret. It implements TOTP 
-according to [RFC6238](https://tools.ietf.org/html/rfc6238)
+It can generate secrets, generate and verify codes, and provide QR-Code URIs. Implements TOTP according to [RFC6238](https://tools.ietf.org/html/rfc6238).  
+它可以生成密钥、生成和验证验证码，并提供二维码 URI。遵循 TOTP 标准 [RFC6238](https://tools.ietf.org/html/rfc6238)。
 
-For a secure installation you have to make sure that used codes cannot be reused (replay-attack). You also need to
-limit the number of verifications, to fight against brute-force attacks. For example you could limit the amount of
-verifications to 10 tries within 10 minutes for one IP address (or IPv6 block). It depends on your environment.
+---
 
-Usage:
-------
+## Features / 功能
 
-See following example:
+- Generate and verify **TOTP** codes / 生成和验证 TOTP 验证码
+- QR-Code URI generation / 生成二维码 URI
+- Customizable code length (default: 6) / 可自定义验证码长度（默认 6 位）
+- Compatible with Google Authenticator, Authy, 1Password, etc. / 兼容 Google Authenticator、Authy、1Password 等 2FA 应用
+- Includes PHPUnit test cases / 内置 PHPUnit 单元测试
+
+---
+
+## Installation / 安装
+
+Use Composer:  
+使用 Composer 安装：
+
+```bash
+composer require yoolo-mine/google-authenticator
+```
+
+## QR Code Example / 二维码示例
+
+You can generate a QR Code for your secret and display it in HTML using Google Chart API:
+可以使用 Google Chart API 为密钥生成二维码，并在 HTML 中显示：
 
 ```php
 <?php
-require_once 'PHPGangsta/GoogleAuthenticator.php';
+use YooloMine\GoogleAuthenticator\GoogleAuthenticator;
 
-$ga = new PHPGangsta_GoogleAuthenticator();
+$ga = new GoogleAuthenticator();
 $secret = $ga->createSecret();
-echo "Secret is: ".$secret."\n\n";
+$uri = $ga->getOtpAuthUri('YourApp', $secret, 'MyCompany');
 
-$qrCodeUrl = $ga->getQRCodeGoogleUrl('Blog', $secret);
-echo "Google Charts URL for the QR-Code: ".$qrCodeUrl."\n\n";
+// Generate QR Code URL using Google Chart API
+$qrCodeUrl = 'https://chart.googleapis.com/chart?chs=200x200&cht=qr&chl=' . urlencode($uri);
 
-$oneCode = $ga->getCode($secret);
-echo "Checking Code '$oneCode' and Secret '$secret':\n";
-
-$checkResult = $ga->verifyCode($secret, $oneCode, 2);    // 2 = 2*30sec clock tolerance
-if ($checkResult) {
-    echo 'OK';
-} else {
-    echo 'FAILED';
-}
-```
-Running the script provides the following output:
-```
-Secret is: OQB6ZZGYHCPSX4AK
-
-Google Charts URL for the QR-Code: https://www.google.com/chart?chs=200x200&chld=M|0&cht=qr&chl=otpauth://totp/infoATphpgangsta.de%3Fsecret%3DOQB6ZZGYHCPSX4AK
-
-Checking Code '848634' and Secret 'OQB6ZZGYHCPSX4AK':
-OK
+echo "QR Code URL: " . $qrCodeUrl;
 ```
 
-Installation:
--------------
+## HTML preview / 在网页中显示二维码：
 
-- Use [Composer](https://getcomposer.org/doc/01-basic-usage.md) to
-  install the package
+```html
+<img src="<?php echo $qrCodeUrl; ?>" alt="Scan QR Code to add to Google Authenticator">
+```
+## This will render a QR code that can be scanned by Google Authenticator or other TOTP apps.
+这将生成一个二维码，可被 Google Authenticator 或其他 TOTP 应用扫描添加。
 
-- From project root directory execute following
+## Configuration / 配置
 
-```composer install```
+Set OTP code length / 设置验证码长度：
 
-- [Composer](https://getcomposer.org/doc/01-basic-usage.md) will take care of autoloading
-  the library. Just include the following at the top of your file
+```php
+$ga->setCodeLength(8); // 8-digit code / 8 位验证码
+```
 
-  `require_once __DIR__ . '/../vendor/autoload.php';`
+## Notes / 注意事项
 
-Run Tests:
-----------
+Make sure that used codes cannot be reused to prevent replay attacks.
+确保验证码不可重复使用，防止重放攻击。
 
-- All tests are inside `tests` folder.
-- Execute `composer install` and then run the tests from project root
-  directory
-- Run as `phpunit tests` from the project root directory
+Limit verification attempts to prevent brute-force attacks.
+限制验证次数以防止暴力破解。
 
-
-ToDo:
------
-- ??? What do you need?
-
-Notes:
-------
-
-If you like this script or have some features to add: contact me, visit my blog, fork this project, send pull requests, you know how it works.
+Compatible with standard 2FA apps (Google Authenticator, Authy, 1Password, etc.)
+兼容标准 2FA 应用（Google Authenticator、Authy、1Password 等）
